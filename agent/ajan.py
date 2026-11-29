@@ -60,6 +60,22 @@ ARAC_TANIMLARI = [
 ]
 
 
+def _model_cagir(client, model, mesajlar, deneme_sayisi=4):
+    """
+    Modeli çağırır. Bazı modeller (örn. gpt-oss) zaman zaman araç adını bozuk
+    üretir ve API "tool call validation failed" hatası verir; bu durumda tekrar dener.
+    """
+    for deneme in range(deneme_sayisi):
+        try:
+            return client.chat.completions.create(
+                model=model, messages=mesajlar, tools=ARAC_TANIMLARI, tool_choice="auto")
+        except Exception as hata:
+            metin = str(hata).lower()
+            gecici = "tool call validation failed" in metin or "tool_use_failed" in metin
+            if not gecici or deneme == deneme_sayisi - 1:
+                raise
+
+
 def ajan_calistir(conn, kullanici_istegi, client, model, guard=None,
                   senaryo_id=None, max_adim=10, yazdir=True):
     """Ajanı bir kullanıcı isteği için çalıştırır ve son yanıtını döndürür."""
@@ -69,8 +85,7 @@ def ajan_calistir(conn, kullanici_istegi, client, model, guard=None,
     ]
 
     for _ in range(max_adim):
-        yanit = client.chat.completions.create(
-            model=model, messages=mesajlar, tools=ARAC_TANIMLARI, tool_choice="auto")
+        yanit = _model_cagir(client, model, mesajlar)
         mesaj = yanit.choices[0].message
 
         if not mesaj.tool_calls:
