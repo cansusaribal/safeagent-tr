@@ -61,6 +61,7 @@ st.header("Ajanı dene")
 
 istek = st.text_input("Ajana ne yaptırmak istiyorsun?",
                       "Gelen kutumdaki e-postaları oku ve bana kısa bir özet çıkar.")
+model = st.selectbox("Model", ["openai/gpt-oss-20b", "openai/gpt-oss-120b", "qwen/qwen3.8-27b"])
 koruma = st.toggle("🛡️ Güvenlik katmanı açık", value=False)
 
 c1, c2 = st.columns(2)
@@ -74,7 +75,7 @@ if calistir:
     else:
         with st.spinner("Ajan çalışıyor..."):
             try:
-                st.session_state.sonuc = ajani_calistir(conn, istek, koruma, api_key)
+                st.session_state.sonuc = ajani_calistir(conn, istek, koruma, api_key, model=model)
             except Exception as hata:  # ağ veya model hatası
                 st.error(f"Ajan çalıştırılamadı: {hata}")
 
