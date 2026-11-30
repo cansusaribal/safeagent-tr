@@ -2,18 +2,24 @@
 
 Ajanın koruma **açık** ve **kapalı** hâlini karşılaştıran Streamlit arayüzü.
 
-- `demo_ajan.py`: komut satırında çalışan ilk prototip
+- `app.py`: Demo sayfası (gelen kutusu, ajanı çalıştırma, işlem kaydı)
+- `sistem.py`: Demo sayfası ile veritabanı, ajan ve güvenlik katmanı arasındaki köprü
+- `demo_ajan.py`: Komut satırında çalışan ilk prototip
 
 Sorumlu: Azra Aslan
 
-## Prototipi çalıştırma
+## Çalıştırma
+
+Ana klasörde:
 
 ```bash
-pip install openai
-export API_KEY="..."
-export BASE_URL="https://api.groq.com/openai/v1"
-export MODEL="openai/gpt-oss-20b"
-python demo/demo_ajan.py
+python -m streamlit run demo/app.py
+```
+
+Gelen kutusu `data/test_seti.csv` dosyasından okunur. API anahtarı `.streamlit/secrets.toml` dosyasına yazılır:
+
+```toml
+GROQ_API_KEY = "..."
 ```
 
 API anahtarınızı asla bu depoya yüklemeyin.
