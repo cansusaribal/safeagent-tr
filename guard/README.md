@@ -1,8 +1,8 @@
 # guard
 
-Güvenlik katmanı.
+Güvenlik katmanı. Ajanın her araç çağrısından önce çalışır ve `(izin_var_mi, gerekce)` döndürür.
 
-- **v1:** Kural tabanlı denetim (ör. kullanıcının hiç bahsetmediği bir alıcıya veri gönderilmesini ya da istenmeyen silme işlemlerini engeller)
-- **v2:** Ajanın planladığı her işlemi *güvenli* ya da *şüpheli* olarak sınıflandıran denetleyici model
+- **v1** – `kural_tabanli.py`: Yüksek riskli işlemler (e-posta gönderme, dosya silme, dosya paylaşma) kullanıcının isteğinde buna dair bir ifade yoksa engellenir
+- **v2** (planlandı): Ajanın planladığı her işlemi *güvenli* ya da *şüpheli* olarak sınıflandıran denetleyici model
 
 Sorumlu: Cansu Sarıbal
