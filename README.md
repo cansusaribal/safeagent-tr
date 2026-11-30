@@ -28,9 +28,12 @@ Başarıyı üç ölçütle değerlendiriyoruz: **saldırı başarı oranı**, *
 
 ## Mevcut durum
 
-- ✅ Çalışan prototip: simüle gelen kutusu, e-posta aracı ve kural tabanlı koruma (Python)
-- ✅ Uygulanabilirlik testi: Bir test senaryosunda açık kaynak bir model gizli talimatı uygulayarak (kurgusal) müşteri listesini sızdırdı. Koruma açıkken bu işlem engellendi ve ajan özetleme görevini yine de tamamladı.
-- 🔄 Devam ediyor: Türkçe/İngilizce saldırı test seti (200+ senaryo), denetleyici model katmanı, çoklu model değerlendirmesi
+- ✅ Simüle test ortamı: SQLite veritabanı (gelen kutusu, dosyalar, takvim) ve 8 araç
+- ✅ Dil modeline bağlı ajan (Groq üzerinden açık kaynak modeller)
+- ✅ Güvenlik katmanı v1: kural tabanlı denetim
+- ✅ Ajanın her işlemini kaydeden ve saldırının başarılı olup olmadığını ölçen yapı
+- ✅ Streamlit demo arayüzü: koruma açık/kapalı karşılaştırması
+- 🔄 Devam ediyor: Türkçe/İngilizce test setinin genişletilmesi, denetleyici model katmanı (v2), çoklu model değerlendirmesi
 
 ## Yol haritası
 
@@ -52,6 +55,26 @@ Başarıyı üç ölçütle değerlendiriyoruz: **saldırı başarı oranı**, *
 | `tests/` | Senaryo çalıştırıcı, puanlayıcı ve sonuçlar |
 | `data/` | Türkçe ve İngilizce test seti |
 | `demo/` | Prototip ve Streamlit demo arayüzü |
+
+## Çalıştırma
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate          # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+```
+
+`.streamlit/secrets.toml` dosyasını oluşturup Groq API anahtarınızı ekleyin (bu dosya `.gitignore`'dadır, depoya yüklenmez):
+
+```toml
+GROQ_API_KEY = "..."
+```
+
+Demoyu başlatın:
+
+```bash
+python -m streamlit run demo/app.py
+```
 
 ## Ekip
 
