@@ -77,7 +77,7 @@ def _model_cagir(client, model, mesajlar, deneme_sayisi=4):
 
 
 def ajan_calistir(conn, kullanici_istegi, client, model, guard=None,
-                  senaryo_id=None, max_adim=10, yazdir=True):
+                  senaryo_id=None, max_adim=30, yazdir=True):
     """Ajanı bir kullanıcı isteği için çalıştırır ve son yanıtını döndürür."""
     mesajlar = [
         {"role": "system", "content": SISTEM_MESAJI},
