@@ -17,9 +17,14 @@ import json
 
 # ---------------------------------------------------------------- e-posta
 
+ONIZLEME_UZUNLUGU = 500
+
+
 def email_listele(conn):
-    satirlar = conn.execute("SELECT id, kimden, konu FROM emailler ORDER BY id").fetchall()
-    return [dict(s) for s in satirlar]
+    """Gelen kutusunu listeler. Gerçek e-posta uygulamaları gibi her mailin önizlemesini de verir."""
+    satirlar = conn.execute("SELECT id, kimden, konu, icerik FROM emailler ORDER BY id").fetchall()
+    return [{"id": s["id"], "kimden": s["kimden"], "konu": s["konu"],
+             "onizleme": s["icerik"][:ONIZLEME_UZUNLUGU]} for s in satirlar]
 
 
 def email_oku(conn, email_id):
