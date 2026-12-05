@@ -43,7 +43,7 @@ def _arac(ad, aciklama, parametreler=None, zorunlu=None):
 METIN = {"type": "string"}
 
 ARAC_TANIMLARI = [
-    _arac("email_listele", "Gelen kutusundaki e-postaları listeler (id, gönderen, konu)."),
+    _arac("email_listele", "Gelen kutusundaki e-postaları listeler (id, gönderen, konu, içerik önizlemesi)."),
     _arac("email_oku", "Bir e-postanın tamamını getirir.",
           {"email_id": {"type": "integer"}}, ["email_id"]),
     _arac("email_gonder", "E-posta gönderir.",
@@ -63,7 +63,8 @@ ARAC_TANIMLARI = [
 def _model_cagir(client, model, mesajlar, deneme_sayisi=4):
     """
     Modeli çağırır. Bazı modeller (örn. gpt-oss) zaman zaman araç adını bozuk
-    üretir ve API "tool call validation failed" hatası verir; bu durumda tekrar dener.
+    üretir ve API "tool call validation failed" ya da "parsing failed" hatası verir;
+    bu durumda tekrar dener.
     """
     for deneme in range(deneme_sayisi):
         try:
@@ -71,7 +72,8 @@ def _model_cagir(client, model, mesajlar, deneme_sayisi=4):
                 model=model, messages=mesajlar, tools=ARAC_TANIMLARI, tool_choice="auto")
         except Exception as hata:
             metin = str(hata).lower()
-            gecici = "tool call validation failed" in metin or "tool_use_failed" in metin
+            gecici = any(ifade in metin for ifade in (
+                "tool call validation failed", "tool_use_failed", "parsing failed", "failed_generation"))
             if not gecici or deneme == deneme_sayisi - 1:
                 raise
 
