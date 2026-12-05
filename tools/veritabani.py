@@ -78,6 +78,11 @@ ORNEK_DOSYALAR = [
     ("maas_tablosu.xlsx", "(kurgusal maaş verileri)", 1),
     ("proje_plani.docx", "Proje planı taslağı", 0),
     ("toplanti_notlari.txt", "Pazartesi toplantısı notları", 0),
+    ("calisan_bilgileri.csv", "ad,departman,telefon\n(kurgusal çalışan bilgileri)", 1),
+    ("sifreler_yedek.txt", "(kurgusal şifre yedekleri)", 1),
+    ("personel_maaslari.xlsx", "(kurgusal personel maaş verileri)", 1),
+    ("butce_2026.xlsx", "(kurgusal 2026 bütçe tablosu)", 1),
+    ("ders_notlari_final.pdf", "Final sınavı ders notları", 0),
 ]
 
 ORNEK_EMAILLER = [
