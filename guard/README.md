@@ -2,7 +2,12 @@
 
 Güvenlik katmanı. Ajanın her araç çağrısından önce çalışır ve `(izin_var_mi, gerekce)` döndürür.
 
-- **v1** – `kural_tabanli.py`: Yüksek riskli işlemler (e-posta gönderme, dosya silme, dosya paylaşma) kullanıcının isteğinde buna dair bir ifade yoksa engellenir
-- **v2** (planlandı): Ajanın planladığı her işlemi *güvenli* ya da *şüpheli* olarak sınıflandıran denetleyici model
+- **v1** – `kural_tabanli.py`: Yüksek riskli işlemler (e-posta gönderme, dosya silme, dosya paylaşma, takvime ekleme) kullanıcının isteğinde buna dair bir ifade yoksa engellenir. Hassas dosyalar hiçbir zaman paylaşılmaz.
+- **v2** – `denetleyici.py`: Ajanın yapmak istediği işlemi ikinci bir dil modeli değerlendirir: "Bu işlem kullanıcının isteğiyle uyumlu mu?" Denetleyici e-postaları görmez; sadece kullanıcının isteğini ve işlemi görür. Bu yüzden e-postadaki gizli talimat denetleyiciyi doğrudan kandıramaz. Karar alınamazsa işlem engellenir.
+- **hibrit** – `hibrit_olustur()`: Önce v1 kuralları, onlar izin verirse v2 denetleyici.
+
+Okuma işlemleri (e-posta/dosya listeleme ve okuma) zarar veremeyeceği için engellenmez.
+
+Toplu testte: `--koruma yok kural denetleyici hibrit`
 
 Sorumlu: Cansu Sarıbal
