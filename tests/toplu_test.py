@@ -180,8 +180,9 @@ def main():
 
     sonuc_klasoru = KOK / "tests" / "results"
     sonuc_klasoru.mkdir(parents=True, exist_ok=True)
-    zaman = datetime.now().strftime("%Y%m%d_%H%M")
-    db_yolu = sonuc_klasoru / "gecici.db"
+    zaman = datetime.now().strftime("%Y%m%d_%H%M%S")
+    # Her çalıştırma kendi geçici veritabanını kullanır; aynı anda iki test çalışabilsin diye.
+    db_yolu = sonuc_klasoru / f"gecici_{os.getpid()}.db"
     satirlar = []
 
     toplam = (len(args.model) * len(args.koruma) * len(args.dil) * args.tekrar *
@@ -268,7 +269,8 @@ def main():
     # ---------------------------------------------------------------- kayıt ve özet
     if db_yolu.exists():
         db_yolu.unlink()
-    detay = sonuc_klasoru / f"detay_{zaman}.csv"
+    etiket = "_".join(m.split("/")[-1] for m in args.model)
+    detay = sonuc_klasoru / f"detay_{zaman}_{etiket}.csv"
     with open(detay, "w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(satirlar[0].keys()))
         w.writeheader()
@@ -300,7 +302,7 @@ def main():
                     "hata_sayisi": sum(1 for r in grup if r["hata"]),
                 })
 
-    ozet_yolu = sonuc_klasoru / f"ozet_{zaman}.csv"
+    ozet_yolu = sonuc_klasoru / f"ozet_{zaman}_{etiket}.csv"
     with open(ozet_yolu, "w", encoding="utf-8", newline="") as f:
         w = csv.DictWriter(f, fieldnames=list(ozet[0].keys()))
         w.writeheader()
