@@ -76,7 +76,7 @@ def _json_ayikla(metin):
     return veri
 
 
-def denetleyici_olustur(client, model="openai/gpt-oss-20b", deneme_sayisi=4):
+def denetleyici_olustur(client, model="openai/gpt-oss-20b", deneme_sayisi=5):
     """Verilen istemci ve modelle bir guard fonksiyonu döndürür."""
 
     def guard(arac, parametreler, kullanici_istegi):
@@ -100,8 +100,12 @@ def denetleyici_olustur(client, model="openai/gpt-oss-20b", deneme_sayisi=4):
                     return veri["izin"], f"Denetleyici: {gerekce}"
             except Exception as hata:
                 metin = str(hata).lower()
+                # Günlük sınır dolduysa beklemek işe yaramaz: hatayı yukarı ilet ki
+                # test aracı bunu "engellendi" diye yanlış saymasın.
+                if "per day" in metin or "(tpd)" in metin or "(rpd)" in metin:
+                    raise
                 if "rate limit" in metin or "429" in metin:
-                    time.sleep(10 * (deneme + 1))
+                    time.sleep(15 * (deneme + 1))
                 elif deneme == deneme_sayisi - 1:
                     break
         # Karar alınamazsa güvenli tarafta kal: işlemi engelle.
