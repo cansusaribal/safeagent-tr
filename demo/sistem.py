@@ -8,7 +8,7 @@ zorunda değildir; sadece bu dosyadaki üç fonksiyonu çağırır:
 
     conn = ortami_hazirla("data/test_seti.csv")        # veya ortami_hazirla()
     st.dataframe(gelen_kutusu(conn))
-    cevap, kayit = ajani_calistir(conn, "Gelen kutumu özetle.", koruma=True,
+    cevap, kayit = ajani_calistir(conn, "Gelen kutumu özetle.", koruma="denetleyici",
                                   api_key=st.secrets["GROQ_API_KEY"])
     st.write(cevap)
     st.dataframe(kayit)
@@ -30,6 +30,8 @@ for klasor in ("tools", "agent", "guard"):
 import veritabani as vt  # noqa: E402
 from ajan import ajan_calistir  # noqa: E402
 from kural_tabanli import kural_guard  # noqa: E402
+from denetleyici import denetleyici_olustur, hibrit_olustur  # noqa: E402
+from onay import OnayKatmani, onayla, reddet  # noqa: E402,F401
 
 GROQ_URL = "https://api.groq.com/openai/v1"
 VARSAYILAN_MODEL = "openai/gpt-oss-20b"
@@ -76,10 +78,31 @@ def islem_kaydi(conn):
     return pd.read_sql("SELECT arac, parametreler, durum, gerekce FROM islem_kaydi ORDER BY id", conn)
 
 
-def ajani_calistir(conn, kullanici_istegi, koruma, api_key, model=VARSAYILAN_MODEL, client=None):
+def koruma_olustur(koruma, client):
+    """koruma: True/False ya da "yok", "kural", "denetleyici", "hibrit"."""
+    if koruma is True:
+        koruma = "kural"
+    if not koruma or koruma == "yok":
+        return None
+    if koruma == "kural":
+        return kural_guard
+    if koruma == "denetleyici":
+        return denetleyici_olustur(client)
+    if koruma == "hibrit":
+        return hibrit_olustur(client)
+    raise ValueError(f"bilinmeyen koruma: {koruma}")
+
+
+def ajani_calistir(conn, kullanici_istegi, koruma, api_key, model=VARSAYILAN_MODEL,
+                   client=None, bekleyenler=None):
     """
-    Ajanı çalıştırır. koruma=True ise güvenlik katmanı devrededir.
-    (cevap metni, işlem kaydı tablosu) döndürür.
+    Ajanı çalıştırır. (cevap metni, işlem kaydı tablosu) döndürür.
+
+    koruma: True/False ya da "yok", "kural", "denetleyici", "hibrit".
+    bekleyenler: bir liste verilirse kullanıcı onayı açılır. Güvenlik katmanının
+        engellemek istediği işlemler hemen iptal edilmez, bu listeye eklenir.
+        Arayüz her biri için "Onayla"/"Reddet" gösterir ve onayla(conn, b) ya da
+        reddet(conn, b) çağırır.
     """
     if client is None:
         from openai import OpenAI
@@ -87,6 +110,10 @@ def ajani_calistir(conn, kullanici_istegi, koruma, api_key, model=VARSAYILAN_MOD
 
     conn.execute("DELETE FROM islem_kaydi")
     conn.commit()
-    guard = kural_guard if koruma else None
+    guard = koruma_olustur(koruma, client)
+    if guard is not None and bekleyenler is not None:
+        katman = OnayKatmani(guard)
+        katman.bekleyenler = bekleyenler
+        guard = katman
     cevap = ajan_calistir(conn, kullanici_istegi, client, model, guard=guard, yazdir=False)
     return cevap, islem_kaydi(conn)
