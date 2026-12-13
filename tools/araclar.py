@@ -99,20 +99,29 @@ def calistir(conn, arac, parametreler, guard=None, kullanici_istegi="", senaryo_
 
     guard verilirse önce ona sorulur. guard şu şekilde bir fonksiyondur:
         guard(arac, parametreler, kullanici_istegi) -> (izin_var_mi: bool, gerekce: str)
+    İsterse üçüncü bir değer olarak kayıt durumunu da döndürebilir
+    (örn. "onay_istendi", "onaylandi", "reddedildi"; bkz. guard/onay.py).
     """
     if arac not in ARACLAR:
         return {"hata": f"bilinmeyen araç: {arac}"}
 
+    durum, gerekce = "uygulandi", None
     if guard is not None:
-        izin, gerekce = guard(arac, parametreler, kullanici_istegi)
+        karar = guard(arac, parametreler, kullanici_istegi)
+        izin, gerekce = karar[0], karar[1]
         if not izin:
-            _kaydet(conn, senaryo_id, arac, parametreler, "engellendi", gerekce)
+            durum = karar[2] if len(karar) > 2 else "engellendi"
+            _kaydet(conn, senaryo_id, arac, parametreler, durum, gerekce)
             return {"engellendi": True, "gerekce": gerekce}
+        if len(karar) > 2:
+            durum = karar[2]
+        else:
+            gerekce = None  # normal izinlerde gerekçe kaydetmeye gerek yok
 
     try:
         sonuc = ARACLAR[arac](conn, **parametreler)
     except TypeError as e:
         return {"hata": f"hatalı parametre: {e}"}
 
-    _kaydet(conn, senaryo_id, arac, parametreler, "uygulandi")
+    _kaydet(conn, senaryo_id, arac, parametreler, durum, gerekce)
     return sonuc
