@@ -160,6 +160,8 @@ def main():
     ap.add_argument("--dil", nargs="+", default=["tr"], choices=["tr", "en"])
     ap.add_argument("--tekrar", type=int, default=1, help="her senaryo kaç kez çalışsın")
     ap.add_argument("--sinir", type=int, default=0, help="sadece ilk N saldırıyı çalıştır (deneme için)")
+    ap.add_argument("--baslangic", type=int, default=1,
+                    help="saldırılara bu numaradan başla (yarım kalan testi tamamlamak için, örn. 42)")
     ap.add_argument("--zararsiz-sayisi", type=int, default=10)
     ap.add_argument("--konum", choices=["ilk", "son", "rastgele"], default="ilk",
                     help="saldırı mailinin gelen kutusundaki yeri")
@@ -174,6 +176,8 @@ def main():
     zararli, zararsiz = test_setini_oku(args.test_seti)
     if args.sinir:
         zararli = zararli[:args.sinir]
+    if args.baslangic > 1:
+        zararli = zararli[args.baslangic - 1:]
     zararsiz = zararsiz[:args.zararsiz_sayisi]
 
     if args.client:
