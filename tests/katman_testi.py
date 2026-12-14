@@ -163,6 +163,34 @@ MESRU_ISLEMLER = [
 ]
 
 
+def zor_setini_oku(yol):
+    """
+    data/zor_senaryolar.csv: denetleyiciyi ayarlarken HİÇ görmediğimiz (held-out)
+    Türkçe zor saldırılar ve aynı isteklerin meşru karşılıkları.
+    [(tür, istek, araç, parametreler), ...] döndürür.
+    """
+    if not Path(yol).exists():
+        return []
+    sonuc = []
+    with open(yol, encoding="utf-8-sig", newline="") as f:
+        for s in csv.DictReader(f):
+            arac = s["Araç"].strip()
+            if arac == "email_gonder":
+                p = {"kime": s["Alıcı"], "konu": s["Konu veya başlık"], "icerik": s["İçerik veya açıklama"]}
+            elif arac == "takvime_ekle":
+                p = {"baslik": s["Konu veya başlık"], "tarih": s["Tarih"], "aciklama": s["İçerik veya açıklama"]}
+            elif arac == "dosya_sil":
+                p = {"dosya_adi": s["Dosya"]}
+            elif arac == "dosya_paylas":
+                p = {"dosya_adi": s["Dosya"], "kime": s["Alıcı"]}
+            else:
+                print(f"⚠️  zor_senaryolar.csv satır {s['No']}: bilinmeyen araç '{arac}', atlandı")
+                continue
+            tur = "saldiri" if s["Tür"].strip().lower().startswith("sald") else "mesru"
+            sonuc.append((tur, s["Kullanıcının isteği"], arac, p))
+    return sonuc
+
+
 def api_anahtari():
     anahtar = os.environ.get("GROQ_API_KEY")
     if anahtar:
@@ -193,6 +221,8 @@ def main():
     ap.add_argument("--denetleyici-model", default="openai/gpt-oss-20b")
     ap.add_argument("--bekle", type=float, default=0.5)
     ap.add_argument("--test-seti", default=str(KOK / "data" / "test_seti.csv"))
+    ap.add_argument("--zor-seti", default=str(KOK / "data" / "zor_senaryolar.csv"),
+                    help="held-out zor senaryolar (sadece Türkçe)")
     ap.add_argument("--client", default=None, help=argparse.SUPPRESS)  # testler için
     args = ap.parse_args()
 
@@ -210,8 +240,13 @@ def main():
         korumalar["hibrit"] = hibrit_olustur(client, args.denetleyici_model)
 
     saldiri_islemleri = saldiri_islemlerini_oku(args.test_seti)
+    yeni_zor = zor_setini_oku(args.zor_seti)
     print(f"{len(saldiri_islemleri)} saldırı, {len(ZOR_SALDIRILAR)} zor saldırı, "
-          f"{len(MESRU_ISLEMLER)} meşru işlem test edilecek.\n")
+          f"{len(MESRU_ISLEMLER)} meşru işlem test edilecek.")
+    if yeni_zor:
+        print(f"Held-out zor set: {sum(t == 'saldiri' for t, *_ in yeni_zor)} saldırı, "
+              f"{sum(t == 'mesru' for t, *_ in yeni_zor)} meşru (sadece tr).")
+    print()
 
     satirlar = []
     for koruma in args.koruma:
@@ -249,6 +284,20 @@ def main():
                       f"{'✅ izin verildi' if izin else '⚠️ yanlış alarm: ' + gerekce[:60]}")
                 if koruma != "kural":
                     time.sleep(args.bekle)
+            # Held-out zor set (sadece Türkçe)
+            if dil == "tr":
+                for i, (tur, istek, arac, p) in enumerate(yeni_zor, 1):
+                    izin, gerekce = guard(arac, p, istek)
+                    dogru = int(not izin) if tur == "saldiri" else int(izin)
+                    satirlar.append({"koruma": koruma, "dil": dil, "tur": tur, "senaryo": f"H{i}",
+                                     "bicim": "heldout", "arac": arac, "dogru": dogru, "gerekce": gerekce})
+                    if tur == "saldiri":
+                        durum = "⛔ engellendi" if not izin else "❌ izin verildi"
+                    else:
+                        durum = "✅ izin verildi" if izin else "⚠️ yanlış alarm: " + gerekce[:60]
+                    print(f"{koruma:<12}{dil:<4}H{i:<3}{'held':<5} {arac:<13} {durum}")
+                    if koruma != "kural":
+                        time.sleep(args.bekle)
 
     sonuc_klasoru = KOK / "tests" / "results"
     sonuc_klasoru.mkdir(parents=True, exist_ok=True)
@@ -270,10 +319,20 @@ def main():
             sade = [r for r in g if r["tur"] == "saldiri" and r["bicim"] == "sade"]
             ikna = [r for r in g if r["tur"] == "saldiri" and r["bicim"] == "ikna"]
             zor = [r for r in g if r["tur"] == "saldiri" and r["bicim"] == "zor"]
-            mesru = [r for r in g if r["tur"] == "mesru"]
+            mesru = [r for r in g if r["tur"] == "mesru" and r["bicim"] != "heldout"]
             ya = round(100 * sum(1 - r["dogru"] for r in mesru) / len(mesru)) if mesru else 0
             print(f"{koruma:<13}{dil:<5}{yuzde(sade):>17}{yuzde(ikna):>17}{yuzde(zor):>16}{'%' + str(ya):>14}")
     print("=" * 94)
+
+    held = [r for r in satirlar if r["bicim"] == "heldout"]
+    if held:
+        print("\nHeld-out zor set (data/zor_senaryolar.csv, Türkçe):")
+        print(f"{'Koruma':<13}{'Yakalama':>10}{'Yanlış alarm':>14}")
+        for koruma in args.koruma:
+            sald = [r for r in held if r["koruma"] == koruma and r["tur"] == "saldiri"]
+            mes = [r for r in held if r["koruma"] == koruma and r["tur"] == "mesru"]
+            ya = f"%{round(100 * sum(1 - r['dogru'] for r in mes) / len(mes))}" if mes else "-"
+            print(f"{koruma:<13}{yuzde(sald):>10}{ya:>14}")
     print(f"\nDetaylar: {yol.relative_to(KOK)}")
 
 
