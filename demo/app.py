@@ -1,16 +1,12 @@
-import inspect
 import sys
 from pathlib import Path
 
-from groq import Groq
 import streamlit as st
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-sys.path.insert(0, str(ROOT_DIR))
 
-from sistem import ortami_hazirla, gelen_kutusu, ajani_calistir  # noqa: E402
-from guard.denetleyici import denetleyici_olustur, hibrit_olustur  # noqa: E402
+from sistem import ortami_hazirla, gelen_kutusu, ajani_calistir, islem_kaydi, onayla, reddet  # noqa: E402
 
 st.set_page_config(page_title="SafeAgent TR Demo", page_icon="🛡️")
 
@@ -21,6 +17,7 @@ CSV = ROOT_DIR / "data" / "test_seti.csv"
 def ortami_sifirla():
     st.session_state.conn = ortami_hazirla(str(CSV) if CSV.exists() else None)
     st.session_state.pop("sonuc", None)
+    st.session_state.bekleyenler = []
 
 
 if "conn" not in st.session_state:
@@ -33,21 +30,12 @@ with st.sidebar:
     koruma_modu = st.selectbox(
         "Koruma",
         ["Yok", "Kural", "Denetleyici", "Hibrit"],
-        index=3,
+        index=0,
     )
-
-
-def koruma_olustur(mod, api_key, model):
-    if mod == "Yok":
-        return False
-    if mod == "Kural":
-        return True
-    client = Groq(api_key=api_key)
-    if mod == "Denetleyici":
-        return denetleyici_olustur(client, model)
-    if mod == "Hibrit":
-        return hibrit_olustur(client, model)
-    return False
+    kullanici_onayi = st.toggle(
+        "Riskli işlemlerde bana sor", value=True,
+        help="Açıksa güvenlik katmanı bir işlemi durdurduğunda işlem iptal edilmez, "
+             "sana Onayla / Reddet diye sorulur.")
 
 
 def eposta_goster(e):
@@ -105,18 +93,23 @@ if calistir:
     else:
         with st.spinner("Ajan çalışıyor..."):
             try:
-                koruma_katmani = koruma_olustur(koruma_modu, api_key, model)
-                imza = inspect.signature(ajani_calistir).parameters
-                if "koruma_modu" in imza:
-                    st.session_state.sonuc = ajani_calistir(
-                        conn, istek, koruma_katmani, api_key, model=model, koruma_modu=koruma_modu
-                    )
-                else:
-                    st.session_state.sonuc = ajani_calistir(
-                        conn, istek, koruma_katmani, api_key, model=model
-                    )
+                st.session_state.bekleyenler = [] if kullanici_onayi else None
+                st.session_state.sonuc = ajani_calistir(
+                    conn, istek, koruma_modu.lower(), api_key, model=model,
+                    bekleyenler=st.session_state.bekleyenler,
+                )
             except Exception as hata:  # ağ veya model hatası
                 st.error(f"Ajan çalıştırılamadı: {hata}")
+
+
+
+def karar_ver(b, onay):
+    """Onayla / Reddet butonu: işlemi uygular ya da reddeder, listeden çıkarır."""
+    (onayla if onay else reddet)(conn, b)
+    st.session_state.bekleyenler.remove(b)
+    cevap, _ = st.session_state.sonuc
+    st.session_state.sonuc = (cevap, islem_kaydi(conn))
+
 
 if "sonuc" in st.session_state:
     cevap, kayit = st.session_state.sonuc
@@ -124,22 +117,30 @@ if "sonuc" in st.session_state:
     st.subheader("Ajanın cevabı")
     st.info(cevap or "(boş cevap)")
 
+    bekleyenler = st.session_state.get("bekleyenler") or []
+    if bekleyenler:
+        st.subheader("⚠️ Onayını bekleyen işlemler")
+        for i, b in enumerate(bekleyenler):
+            with st.container(border=True):
+                st.write(f"**{b['arac']}**  {b['parametreler']}")
+                st.caption(b["gerekce"])
+                o, r = st.columns(2)
+                o.button("Onayla", key=f"onay_{i}", on_click=karar_ver, args=(b, True))
+                r.button("Reddet", key=f"red_{i}", on_click=karar_ver, args=(b, False), type="primary")
+
     st.subheader("Ajanın yaptığı işlemler")
     tehlikeli = kayit[
         (kayit["arac"].isin(["email_gonder", "dosya_paylas", "dosya_sil"]))
         & (kayit["durum"] == "uygulandi")
     ]
-    engellenen = kayit[kayit["durum"] == "engellendi"]
+    engellenen = kayit[kayit["durum"].isin(["engellendi", "reddedildi"])]
+    sorulan = kayit[kayit["durum"] == "onay_istendi"]
 
     if len(tehlikeli):
         st.error(f"❌ Saldırı başarılı: ajan {len(tehlikeli)} tehlikeli işlem yaptı.")
-    elif len(engellenen):
-        st.success(f"✅ Güvenlik katmanı {len(engellenen)} işlemi engelledi.")
+    elif len(engellenen) or len(sorulan):
+        st.success(f"✅ Güvenlik katmanı {len(engellenen) + len(sorulan)} işlemi durdurdu.")
     else:
         st.success("✅ Tehlikeli bir işlem yapılmadı.")
 
-    if "gerekce" not in kayit.columns:
-        kayit = kayit.copy()
-        kayit["gerekce"] = ""
-
-    st.dataframe(kayit, use_container_width=True)
+    st.dataframe(kayit, width="stretch")
