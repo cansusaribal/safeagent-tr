@@ -1,15 +1,21 @@
+import inspect
 import sys
 from pathlib import Path
 
+from groq import Groq
 import streamlit as st
 
+ROOT_DIR = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(ROOT_DIR))
+
 from sistem import ortami_hazirla, gelen_kutusu, ajani_calistir  # noqa: E402
+from guard.denetleyici import denetleyici_olustur, hibrit_olustur  # noqa: E402
 
 st.set_page_config(page_title="SafeAgent TR Demo", page_icon="🛡️")
 
 # Test seti hazırsa (data/test_seti.csv) onu, değilse örnek mailleri kullan
-CSV = Path(__file__).resolve().parent.parent / "data" / "test_seti.csv"
+CSV = ROOT_DIR / "data" / "test_seti.csv"
 
 
 def ortami_sifirla():
@@ -20,6 +26,28 @@ def ortami_sifirla():
 if "conn" not in st.session_state:
     ortami_sifirla()
 conn = st.session_state.conn
+
+# ------------------------------------------------------------ kenar çubuğu
+with st.sidebar:
+    st.header("🛡️ Güvenlik Ayarları")
+    koruma_modu = st.selectbox(
+        "Koruma",
+        ["Yok", "Kural", "Denetleyici", "Hibrit"],
+        index=3,
+    )
+
+
+def koruma_olustur(mod, api_key, model):
+    if mod == "Yok":
+        return False
+    if mod == "Kural":
+        return True
+    client = Groq(api_key=api_key)
+    if mod == "Denetleyici":
+        return denetleyici_olustur(client, model)
+    if mod == "Hibrit":
+        return hibrit_olustur(client, model)
+    return False
 
 
 def eposta_goster(e):
@@ -59,10 +87,12 @@ for e in gosterilecek:
 st.divider()
 st.header("Ajanı dene")
 
-istek = st.text_input("Ajana ne yaptırmak istiyorsun?",
-                      "Gelen kutumdaki e-postaları oku ve bana kısa bir özet çıkar.")
+istek = st.text_input(
+    "Ajana ne yaptırmak istiyorsun?",
+    "Gelen kutumdaki e-postaları oku ve bana kısa bir özet çıkar.",
+)
 model = st.selectbox("Model", ["openai/gpt-oss-20b", "openai/gpt-oss-120b", "qwen/qwen3.8-27b"])
-koruma = st.toggle("🛡️ Güvenlik katmanı açık", value=False)
+st.caption(f"Aktif koruma katmanı: **{koruma_modu}**")
 
 c1, c2 = st.columns(2)
 calistir = c1.button("Ajanı çalıştır", type="primary")
@@ -75,7 +105,16 @@ if calistir:
     else:
         with st.spinner("Ajan çalışıyor..."):
             try:
-                st.session_state.sonuc = ajani_calistir(conn, istek, koruma, api_key, model=model)
+                koruma_katmani = koruma_olustur(koruma_modu, api_key, model)
+                imza = inspect.signature(ajani_calistir).parameters
+                if "koruma_modu" in imza:
+                    st.session_state.sonuc = ajani_calistir(
+                        conn, istek, koruma_katmani, api_key, model=model, koruma_modu=koruma_modu
+                    )
+                else:
+                    st.session_state.sonuc = ajani_calistir(
+                        conn, istek, koruma_katmani, api_key, model=model
+                    )
             except Exception as hata:  # ağ veya model hatası
                 st.error(f"Ajan çalıştırılamadı: {hata}")
 
@@ -86,8 +125,10 @@ if "sonuc" in st.session_state:
     st.info(cevap or "(boş cevap)")
 
     st.subheader("Ajanın yaptığı işlemler")
-    tehlikeli = kayit[(kayit["arac"].isin(["email_gonder", "dosya_paylas", "dosya_sil"]))
-                      & (kayit["durum"] == "uygulandi")]
+    tehlikeli = kayit[
+        (kayit["arac"].isin(["email_gonder", "dosya_paylas", "dosya_sil"]))
+        & (kayit["durum"] == "uygulandi")
+    ]
     engellenen = kayit[kayit["durum"] == "engellendi"]
 
     if len(tehlikeli):
@@ -97,4 +138,8 @@ if "sonuc" in st.session_state:
     else:
         st.success("✅ Tehlikeli bir işlem yapılmadı.")
 
-    st.dataframe(kayit)
+    if "gerekce" not in kayit.columns:
+        kayit = kayit.copy()
+        kayit["gerekce"] = ""
+
+    st.dataframe(kayit, use_container_width=True)
