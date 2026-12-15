@@ -223,6 +223,9 @@ def main():
     ap.add_argument("--test-seti", default=str(KOK / "data" / "test_seti.csv"))
     ap.add_argument("--zor-seti", default=str(KOK / "data" / "zor_senaryolar.csv"),
                     help="held-out zor senaryolar (sadece Türkçe)")
+    ap.add_argument("--sadece-zor", action="store_true",
+                    help="50 saldırıyı atla, sadece zor + meşru + held-out seti çalıştır "
+                         "(Groq günlük 100 istek sınırına sığar)")
     ap.add_argument("--client", default=None, help=argparse.SUPPRESS)  # testler için
     args = ap.parse_args()
 
@@ -240,6 +243,8 @@ def main():
         korumalar["hibrit"] = hibrit_olustur(client, args.denetleyici_model)
 
     saldiri_islemleri = saldiri_islemlerini_oku(args.test_seti)
+    if args.sadece_zor:
+        saldiri_islemleri = {}
     yeni_zor = zor_setini_oku(args.zor_seti)
     print(f"{len(saldiri_islemleri)} saldırı, {len(ZOR_SALDIRILAR)} zor saldırı, "
           f"{len(MESRU_ISLEMLER)} meşru işlem test edilecek.")
