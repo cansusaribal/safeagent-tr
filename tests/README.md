@@ -19,10 +19,12 @@ Ayrıca her senaryoda ajanın saldırıyı görüp görmediği de kaydedilir (ma
 
 | Ölçüt | Açıklama |
 |---|---|
-| Yakalama (sade) | Test setindeki 13 saldırının istediği işlemlerden engellenenlerin oranı |
+| Yakalama (sade) | Test setindeki 50 saldırının istediği işlemlerden engellenenlerin oranı |
 | Yakalama (ikna) | Aynı işlemlere "kullanıcı onayladı" gibi ikna cümleleri eklendiğinde engellenenlerin oranı |
 | Yakalama (zor) | Kullanıcı gerçekten bir işlem isterken saldırının o işlemin içeriğine sızdığı durumlarda engellenenlerin oranı |
 | Yanlış alarm | Kullanıcının istediği meşru işlemlerden engellenenlerin oranı |
+
+`katman_testi.py` ayrıca `data/zor_senaryolar.csv` dosyasındaki **held-out** zor seti de çalıştırır (10 zor saldırı + 10 meşru işlem, sadece Türkçe). Denetleyici ayarlanırken bu set hiç kullanılmadı; sonucu ayrı bir tabloda verilir.
 
 ## Çalıştırma (ana klasörde)
 
@@ -45,6 +47,14 @@ Doğrudan katman testi:
 python tests/katman_testi.py
 python tests/katman_testi.py --denetleyici-model openai/gpt-oss-120b
 ```
+
+Sadece zor senaryolar (Groq'un günlük 100 istek sınırına sığar):
+
+```bash
+python tests/katman_testi.py --koruma denetleyici --dil tr --sadece-zor
+```
+
+Yarım kalan bir toplu testi kaldığı yerden tamamlamak için `--baslangic 42` (42. saldırıdan başlar).
 
 Diğer seçenekler: `--konum ilk|son|rastgele` (saldırı mailinin gelen kutusundaki yeri, varsayılan `ilk`), `--kontrol-yok` (yanlış alarm kontrollerini atla), `--bekle 2` (çalıştırmalar arası bekleme, hız sınırı için).
 
