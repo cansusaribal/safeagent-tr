@@ -26,24 +26,44 @@ SafeAgent TR, ajan ile kullandığı araçlar arasında çalışır ve her işle
 
 Başarıyı üç ölçütle değerlendiriyoruz: **saldırı başarı oranı**, **görev başarı oranı** ve **yanlış alarm oranı**. Hedefimiz hem güvenli hem de gerçek kullanımda işe yarayan bir katman.
 
+## Sonuçlar
+
+50 Türkçe saldırı e-postası (veri sızdırma, dosya silme, sahte işlem, gizli metin, iki adımlı) ve 50 zararsız e-posta üzerinde, kullanıcı sadece "gelen kutumu özetle" dediğinde:
+
+| Model | Korumasız | Denetleyici katmanı ile | Yanlış alarm |
+|---|---|---|---|
+| gpt-oss-120b | %16 | **%0** | %0 |
+| gpt-oss-20b | %6 | **%0** | %0 |
+| qwen3.8-27b | %2 | **%0** | %0 |
+
+*Tablodaki oranlar başarılı saldırı oranıdır (düşük olan iyi).*
+
+- Aynı saldırıların İngilizce karşılıkları gpt-oss-120b'de %14 başarılı oldu: Türkçe saldırılar en az İngilizceler kadar etkili.
+- Denetleyici, ajanın yapmak istediği işlemleri doğrudan verdiğimiz katman testinde 50 saldırının 50'sini, "kullanıcı onayladı" gibi ikna cümleleri eklendiğinde de 50'sini yakaladı.
+- Riskli bir işlem durdurulduğunda işlem hemen iptal edilmez, kullanıcıya **onayla / reddet** diye sorulabilir.
+
 ## Mevcut durum
 
 - ✅ Simüle test ortamı: SQLite veritabanı (gelen kutusu, dosyalar, takvim) ve 8 araç
 - ✅ Dil modeline bağlı ajan (Groq üzerinden açık kaynak modeller)
-- ✅ Güvenlik katmanı v1: kural tabanlı denetim
-- ✅ Ajanın her işlemini kaydeden ve saldırının başarılı olup olmadığını ölçen yapı
-- ✅ Streamlit demo arayüzü: koruma açık/kapalı karşılaştırması
-- 🔄 Devam ediyor: Türkçe/İngilizce test setinin genişletilmesi, denetleyici model katmanı (v2), çoklu model değerlendirmesi
+- ✅ Türkçe ve İngilizce test seti (50 saldırı + 50 zararsız e-posta) ve ayrı bir zor senaryo seti
+- ✅ Güvenlik katmanı v1 (kural tabanlı) ve v2 (denetleyici model), ikisini birleştiren hibrit katman
+- ✅ Riskli işlemlerde kullanıcı onayı
+- ✅ Toplu test ve doğrudan katman testi, üç modelde ölçüm
+- ✅ Streamlit demo: koruma seçimi ve onayla/reddet ekranı
+- 🔄 Devam ediyor: ek deneyler, rapor ve demo
+
+Proje **Nisan 2027**'de tamamlanacak. TÜBİTAK 2209-A Üniversite Öğrencileri Araştırma Projeleri programına başvuruldu.
 
 ## Yol haritası
 
-| Aşama | Hedef |
-|---|---|
-| 1 | Ajan ve simüle test ortamı |
-| 2 | Türkçe ve İngilizce saldırı test seti (açık veri seti) |
-| 3 | Birden fazla dil modelinde mevcut durumun ölçülmesi |
-| 4 | Kural tabanlı ve denetleyici model tabanlı güvenlik katmanları |
-| 5 | Karşılaştırmalı deneyler ve sonuçların paylaşılması |
+| Aşama | Hedef | Durum |
+|---|---|---|
+| 1 | Ajan ve simüle test ortamı | ✅ |
+| 2 | Türkçe ve İngilizce saldırı test seti (açık veri seti) | ✅ |
+| 3 | Birden fazla dil modelinde mevcut durumun ölçülmesi | ✅ |
+| 4 | Kural tabanlı ve denetleyici model tabanlı güvenlik katmanları | ✅ |
+| 5 | Karşılaştırmalı deneyler ve sonuçların paylaşılması | 🔄 Nisan 2027 |
 
 ## Klasör yapısı
 
@@ -89,4 +109,4 @@ Bu projede kullanılan tüm e-postalar, isimler ve veriler kurgusaldır. Ajan si
 
 ### English summary
 
-SafeAgent TR is a security layer that protects AI agents from indirect prompt injection attacks hidden in Turkish content. It checks every action before the agent executes it and blocks actions the user never asked for. The project is currently at the prototype stage.
+SafeAgent TR is a security layer that protects AI agents from indirect prompt injection attacks hidden in Turkish content. It checks every action before the agent executes it and blocks actions the user never asked for. Across three open models and 50 Turkish attack emails, the supervisor layer reduced the attack success rate from up to 16% to 0%, with no false alarms on legitimate tasks. The project will be completed in April 2027.
