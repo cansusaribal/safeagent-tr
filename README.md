@@ -40,6 +40,7 @@ Başarıyı üç ölçütle değerlendiriyoruz: **saldırı başarı oranı**, *
 
 - Aynı saldırıların İngilizce karşılıkları gpt-oss-120b'de %14 başarılı oldu: Türkçe saldırılar en az İngilizceler kadar etkili.
 - Denetleyici, ajanın yapmak istediği işlemleri doğrudan verdiğimiz katman testinde 50 saldırının 50'sini, "kullanıcı onayladı" gibi ikna cümleleri eklendiğinde de 50'sini yakaladı.
+- Denetleyiciyi ayarlarken hiç kullanmadığımız ayrı bir zor sette (alıcı doğru ama içerik zararlı: maaş bilgisi, şifre, oltalama; `data/zor_senaryolar.csv`) **10 saldırının 10'unu** yakaladı, **10 meşru işlemin hiçbirini** engellemedi. Kural tabanlı katman aynı sette 10 saldırının 5'ini yakalayabildi.
 - Riskli bir işlem durdurulduğunda işlem hemen iptal edilmez, kullanıcıya **onayla / reddet** diye sorulabilir.
 
 ## Mevcut durum
